@@ -1,0 +1,82 @@
+# Copy to config.yaml and adjust paths for your machine.
+
+server:
+  host: "0.0.0.0"
+  port: 8742
+  # Cloud deployment runs two 24/7 processes:
+  #   api    — HTTP API (default for cloud)
+  #   worker — channel RSS polling + summarization (ytsummariser-worker)
+  #   all    — both in one process (local dev only)
+  run_mode: "api"
+
+database:
+  path: "~/.ytsummariser/data.db"
+  # Optional Turso (libSQL) — keeps local file as embedded replica by default.
+  # turso:
+  #   url: "libsql://your-db-name-org.turso.io"
+  #   auth_token: ""  # prefer TURSO_AUTH_TOKEN env var
+  #   remote_only: false  # true = cloud-only, no local replica file
+  #   sync_interval: 60  # seconds between background syncs (embedded replica only)
+
+# Gemini API (OpenAI-compatible endpoint).
+# Set GEMINI_API_KEY in your environment — see .env.example
+gemini:
+  base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+  chat_model: "gemini-3.1-flash-lite"
+  embedding_model: "gemini-embedding-001"
+  # Corporate SSL inspection — pick one:
+  # ssl_verify: false
+  # ca_bundle: "/path/to/company-root-ca.pem"
+  # api_key: ""  # prefer GEMINI_API_KEY env var
+
+summarizer:
+  max_retries: 2
+  timeout_sec: 120
+  # Gemini has a much larger context window — map-reduce rarely needed.
+  max_chars_per_chunk: 50000
+  map_reduce_threshold_chars: 300000
+  # Optional: override built-in prompts (omit section to use defaults).
+  # user_template must include {title}, {channel_name}, and {transcript}.
+  # prompts:
+  #   system: |
+  #     You summarize YouTube transcripts. Return JSON only:
+  #     {"heading": "...", "summary": "...", "bullets": [{"text": "...", "timestamp_sec": 0}, ... at least 5]}
+  #   user_template: |
+  #     Video: {title}
+  #     Channel: {channel_name}
+  #
+  #     Transcript:
+  #     {transcript}
+  #
+  #     Return JSON only.
+  #   retry_suffix: |
+  #     IMPORTANT: Return valid JSON with heading, summary, and at least 5 bullets.
+
+transcript:
+  max_duration_sec: 5400  # 90 minutes
+  # When YouTube subtitles are unavailable, audio is transcribed via Gemini
+  # using the same chat_model configured above (gemini-3.1-flash-lite).
+
+jobs:
+  lease_ttl_sec: 1800  # 30 minutes
+  poll_interval_sec: 2
+  concurrency: 2
+
+channels:
+  poll_interval_min: 120  # check RSS every 2 hours (~6hr freshness SLA)
+  reconcile_interval_hours: 24
+
+notifications:
+  digest_interval_hours: 6
+
+embeddings:
+  enabled: true  # auto-disabled if Gemini account has no embedding models
+  # model: "gemini-embedding-001"
+
+chromadb:
+  path: "~/.ytsummariser/chroma"
+  host: "127.0.0.1"
+  port: 8000
+
+export:
+  obsidian_dir: "~/Documents/Obsidian/YouTube"
